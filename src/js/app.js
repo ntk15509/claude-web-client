@@ -39,6 +39,10 @@ function setTheme(theme) {
 
 setTheme(localStorage.getItem("client-theme") || "light");
 
+if (window.innerWidth <= 760) {
+  sidebar.classList.add("collapsed");
+}
+
 themeToggle.addEventListener("click", function () {
   setTheme(root.dataset.theme === "dark" ? "light" : "dark");
 });
