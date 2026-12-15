@@ -2,7 +2,6 @@ import "../css/style.css";
 
 const root = document.documentElement;
 const themeToggle = document.getElementById("themeToggle");
-const themeLabel = document.getElementById("themeLabel");
 const themeIcon = document.getElementById("themeIcon");
 const sidebar = document.getElementById("sidebar");
 const collapseSidebar = document.getElementById("collapseSidebar");
@@ -12,7 +11,6 @@ const chatForm = document.getElementById("chatForm");
 const messageInput = document.getElementById("messageInput");
 const messageList = document.getElementById("messageList");
 const welcomeBlock = document.getElementById("welcomeBlock");
-const currentTitle = document.getElementById("currentTitle");
 const chatScroll = document.getElementById("chatScroll");
 
 function setTheme(theme) {
@@ -20,8 +18,8 @@ function setTheme(theme) {
   localStorage.setItem("client-theme", theme);
 
   const darkMode = theme === "dark";
-  themeLabel.textContent = darkMode ? "Light mode" : "Dark mode";
   themeIcon.textContent = darkMode ? "☼" : "◐";
+  themeToggle.setAttribute("aria-label", darkMode ? "Switch to light theme" : "Switch to dark theme");
   document.querySelector('meta[name="theme-color"]').setAttribute(
     "content",
     darkMode ? "#20211f" : "#f7f7f5"
@@ -31,8 +29,7 @@ function setTheme(theme) {
 setTheme(localStorage.getItem("client-theme") || "light");
 
 themeToggle.addEventListener("click", function () {
-  const nextTheme = root.dataset.theme === "dark" ? "light" : "dark";
-  setTheme(nextTheme);
+  setTheme(root.dataset.theme === "dark" ? "light" : "dark");
 });
 
 collapseSidebar.addEventListener("click", function () {
@@ -85,14 +82,12 @@ function addMessage(content) {
   messageList.appendChild(article);
 
   welcomeBlock.style.display = "none";
-  currentTitle.textContent = "New chat";
   scrollToBottom();
 }
 
 function startNewChat() {
   messageList.innerHTML = "";
   welcomeBlock.style.display = "block";
-  currentTitle.textContent = "New chat";
   messageInput.value = "";
   messageInput.style.height = "auto";
   messageInput.focus();
