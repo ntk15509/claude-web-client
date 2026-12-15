@@ -1,63 +1,81 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#f7f7f5" />
-    <title>Chat</title>
-  </head>
-  <body>
-    <div class="app-shell">
-      <aside class="sidebar" id="sidebar">
-        <div class="sidebar-header">
-          <a class="brand" href="#" aria-label="Home"><span class="brand-mark">✳</span></a>
-          <button class="icon-button sidebar-collapse" id="collapseSidebar" aria-label="Close sidebar" title="Close sidebar">
-            <svg viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg>
-          </button>
-        </div>
-        <button class="new-chat-button" id="newChat" aria-label="New chat" title="New chat">
-          <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span>New chat</span>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#f7f7f8" />
+  <title>Claude</title>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-top">
+        <a class="brand" href="#" aria-label="Home"><span class="brand-mark">✳</span></a>
+        <button class="icon-button theme-toggle" id="themeToggle" aria-label="Switch theme" title="Switch theme">
+          <svg class="sun-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.5"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg>
+          <svg class="moon-icon" viewBox="0 0 24 24"><path d="M20.2 15.2A8.5 8.5 0 0 1 8.8 3.8 8.6 8.6 0 1 0 20.2 15.2Z"/></svg>
         </button>
-        <div class="chat-history">
-          <div class="history-label">Recent</div>
-          <div class="history-list" id="historyList"></div>
-        </div>
-        <div class="sidebar-bottom">
-          <button class="theme-button" id="themeToggle" aria-label="Switch theme" title="Switch theme"><span class="theme-symbol" id="themeIcon">◐</span></button>
-        </div>
-      </aside>
+      </div>
+      <button class="new-chat-button" id="newChat"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span>New Chat</span></button>
+      <div class="history-list" id="historyList">
+        <button class="history-item active"><svg viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v9a2.5 2.5 0 0 1-2.5 2.5H9l-5 4v-15.5Z"/></svg><span>Untitled Chat</span><span class="history-more">···</span></button>
+      </div>
+    </aside>
 
-      <main class="main-panel">
-        <header class="topbar">
-          <div class="topbar-left">
-            <button class="icon-button mobile-menu" id="openSidebar" aria-label="Open sidebar"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
-            <span class="page-title" id="currentTitle">New chat</span>
-          </div>
-        </header>
-        <section class="chat-scroll" id="chatScroll">
-          <div class="chat-content">
-            <div class="welcome-block" id="welcomeBlock"><div class="welcome-mark">✳</div><h1>Start a conversation.</h1></div>
-            <div class="message-list" id="messageList"></div>
-          </div>
-        </section>
-        <footer class="composer-area">
-          <form class="composer" id="chatForm">
-            <div class="attachment-preview" id="attachmentPreview" aria-live="polite"></div>
-            <textarea id="messageInput" rows="1" placeholder="Message..." aria-label="Message"></textarea>
-            <div class="composer-bottom">
-              <div class="composer-tools">
-                <button type="button" class="tool-button" id="attachFile" aria-label="Attach file" title="Attach file"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
-                <input class="visually-hidden" type="file" id="fileInput" multiple />
-                <input class="visually-hidden" type="file" id="imageInput" accept="image/*" multiple />
-                <button type="button" class="tool-button image-tool" id="attachImage" aria-label="Add image" title="Add image"><svg viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><circle cx="9" cy="10" r="1.5"/><path d="m20.5 15-5-5L6 19.5"/></svg></button>
+    <main class="main-panel">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="icon-button mobile-menu" id="openSidebar" aria-label="Open sidebar"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+          <button class="chat-title-button" id="chatTitle"><span id="currentTitle">Untitled Chat</span><svg viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></svg></button>
+        </div>
+        <button class="icon-button header-theme" id="headerTheme" aria-label="Switch theme" title="Switch theme">
+          <svg class="sun-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.5"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg>
+          <svg class="moon-icon" viewBox="0 0 24 24"><path d="M20.2 15.2A8.5 8.5 0 0 1 8.8 3.8 8.6 8.6 0 1 0 20.2 15.2Z"/></svg>
+        </button>
+      </header>
+
+      <section class="chat-scroll" id="chatScroll">
+        <div class="chat-content">
+          <div class="message-list" id="messageList">
+            <article class="message assistant-message">
+              <div class="assistant-avatar">✳</div>
+              <div class="message-body">
+                <div class="message-bubble assistant-bubble">Here's an example of what the interface can do:</div>
+                <div class="message-attachments">
+                  <div class="image-attachment"><img src="https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?w=500&auto=format&fit=crop&q=80" alt="Mountain landscape"><button class="attachment-remove" aria-label="Remove attachment">×</button></div>
+                  <div class="file-attachment"><svg viewBox="0 0 24 24"><path d="M13 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V10Z"/><path d="M13 3v7h7"/></svg><div><span>example.txt</span><small>12 KB</small></div><button class="attachment-remove" aria-label="Remove attachment">×</button></div>
+                </div>
+                <div class="code-card"><div class="code-header"><span>cpp</span><button class="copy-button" data-copy="int main() {\n    return 0;\n}"><svg viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg>Copy</button></div><pre><code><span class="code-type">int</span> <span class="code-fn">main</span>() {
+    <span class="code-keyword">return</span> <span class="code-number">0</span>;
+}</code></pre></div>
               </div>
-              <button type="submit" class="send-button" id="sendButton" aria-label="Send message"><svg viewBox="0 0 24 24"><path d="M12 19V5m-6 6 6-6 6 6"/></svg></button>
+            </article>
+            <article class="message user-message">
+              <div class="user-bubble">This is a test message!</div>
+              <div class="user-avatar"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.2"/><path d="M5.5 20a6.5 6.5 0 0 1 13 0"/></svg></div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <footer class="composer-area">
+        <form class="composer" id="chatForm">
+          <div class="attachment-preview" id="attachmentPreview"></div>
+          <div class="composer-row">
+            <div class="composer-tools">
+              <button type="button" class="tool-button" id="attachFile" aria-label="Add file" title="Add file"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+              <button type="button" class="tool-button" id="attachImage" aria-label="Add image" title="Add image"><svg viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><circle cx="9" cy="10" r="1.5"/><path d="m20.5 15-5-5L6 19.5"/></svg></button>
+              <button type="button" class="tool-button" id="attachAny" aria-label="Attach" title="Attach"><svg viewBox="0 0 24 24"><path d="m21.4 11.1-9.2 9.2a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5"/></svg></button>
+              <input class="visually-hidden" type="file" id="fileInput" multiple>
+              <input class="visually-hidden" type="file" id="imageInput" accept="image/*" multiple>
             </div>
-          </form>
-          <div class="composer-note">Attachments are preview-only until AI and file processing are connected.</div>
-        </footer>
-      </main>
-    </div>
-    <script type="module" src="/src/js/app.js"></script>
-  </body>
+            <textarea id="messageInput" rows="1" placeholder="Message Claude..." aria-label="Message Claude"></textarea>
+            <button type="submit" class="send-button" aria-label="Send message"><svg viewBox="0 0 24 24"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg></button>
+          </div>
+        </form>
+      </footer>
+    </main>
+  </div>
+  <script type="module" src="/src/js/app.js"></script>
+</body>
 </html>
