@@ -44,6 +44,9 @@ jobs:
         with:
           path: ./dist
 
+      - name: Wait for Pages artifact indexing
+        run: sleep 15
+
       - name: Deploy
         id: deployment
         uses: actions/deploy-pages@v4
