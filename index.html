@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#f4f4f1" />
+    <title>Claude Web Client</title>
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar" id="sidebar">
+        <div class="sidebar-top">
+          <a class="brand" href="#" aria-label="Claude Web Client home">
+            <span class="brand-mark">C</span>
+            <span class="brand-name">claude<span class="brand-muted">/client</span></span>
+          </a>
+          <button class="icon-button sidebar-collapse" id="collapseSidebar" aria-label="Collapse sidebar" title="Collapse sidebar">
+            <svg viewBox="0 0 24 24"><path d="M9 5 3 12l6 7M21 5v14"/></svg>
+          </button>
+        </div>
+
+        <button class="new-chat-button" id="newChat">
+          <span class="plus">＋</span>
+          <span>New conversation</span>
+          <kbd>⌘ K</kbd>
+        </button>
+
+        <div class="sidebar-section">
+          <div class="section-heading"><span>WORKSPACE</span><span class="section-count">03</span></div>
+          <button class="conversation active" data-title="Untitled conversation">
+            <span class="conversation-dot"></span><span>Untitled conversation</span>
+          </button>
+          <button class="conversation" data-title="Build a small API client">
+            <span class="conversation-dot"></span><span>Build a small API client</span>
+          </button>
+          <button class="conversation" data-title="JavaScript fetch patterns">
+            <span class="conversation-dot"></span><span>JavaScript fetch patterns</span>
+          </button>
+        </div>
+
+        <div class="sidebar-bottom">
+          <div class="sidebar-meta"><span class="status-dot"></span><span>LOCAL WORKSPACE</span></div>
+          <button class="theme-button" id="themeToggle">
+            <span class="theme-icon" id="themeIcon">◐</span>
+            <span id="themeLabel">Switch to dark mode</span>
+            <kbd>⌘ J</kbd>
+          </button>
+          <div class="sidebar-footer">
+            <span>v0.1.0</span>
+            <span>FRONTEND PREVIEW</span>
+          </div>
+        </div>
+      </aside>
+
+      <main class="main-panel">
+        <header class="topbar">
+          <div class="topbar-left">
+            <button class="icon-button mobile-menu" id="openSidebar" aria-label="Open sidebar">
+              <svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+            </button>
+            <span class="breadcrumb">WORKSPACE</span>
+            <span class="breadcrumb-slash">/</span>
+            <span class="current-page" id="currentTitle">Untitled conversation</span>
+          </div>
+          <div class="topbar-right">
+            <span class="model-label"><span class="model-indicator"></span> Claude API <span class="model-chevron">⌄</span></span>
+            <span class="topbar-divider"></span>
+            <button class="icon-button" id="clearChat" title="Clear conversation" aria-label="Clear conversation">
+              <svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6m4-6v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>
+            </button>
+          </div>
+        </header>
+
+        <section class="chat-scroll" id="chatScroll">
+          <div class="chat-content" id="messages">
+            <div class="session-line"><span>SESSION</span><span class="session-number">/ 001</span><span class="session-rule"></span><span class="session-date">TODAY</span></div>
+
+            <div class="welcome-block" id="welcomeBlock">
+              <div class="welcome-eyebrow">CLAUDE WEB CLIENT <span>·</span> PERSONAL WORKSPACE</div>
+              <h1>A clear space<br />to think and build.</h1>
+              <p>A minimal interface for working with Claude.<br />Start a conversation whenever you're ready.</p>
+            </div>
+
+            <div class="message-list" id="messageList">
+              <article class="message assistant-message">
+                <div class="message-avatar">C</div>
+                <div class="message-body">
+                  <div class="message-meta"><span class="message-author">Claude</span><span class="message-time">EXAMPLE</span></div>
+                  <div class="message-text">
+                    <p>Hey. This is your workspace. You can use it to explore an idea, work through a problem, or write some code.</p>
+                    <p>The interface is ready for the next step: connecting the Claude API.</p>
+                  </div>
+                </div>
+              </article>
+              <article class="message user-message">
+                <div class="message-avatar user-avatar">K</div>
+                <div class="message-body">
+                  <div class="message-meta"><span class="message-author">You</span><span class="message-time">EXAMPLE</span></div>
+                  <div class="message-text"><p>Show me a small JavaScript example.</p></div>
+                </div>
+              </article>
+              <article class="message assistant-message">
+                <div class="message-avatar">C</div>
+                <div class="message-body">
+                  <div class="message-meta"><span class="message-author">Claude</span><span class="message-time">EXAMPLE</span></div>
+                  <div class="message-text">
+                    <p>Here is a simple function:</p>
+                    <div class="code-card">
+                      <div class="code-header"><span>javascript</span><button class="copy-code">COPY</button></div>
+                      <pre><code>function greet(name) {
+  return `Hello, ${name}!`;
+}
+
+console.log(greet("world"));</code></pre>
+                    </div>
+                  </div>
+                </div>
+              </article>
+            </div>
+          </div>
+        </section>
+
+        <footer class="composer-area">
+          <form class="composer" id="chatForm">
+            <textarea id="messageInput" rows="1" placeholder="Message Claude..." aria-label="Message Claude"></textarea>
+            <div class="composer-bottom">
+              <div class="composer-tools">
+                <button type="button" class="tool-button" title="Attachments are not enabled yet">＋ <span>Attach</span></button>
+                <span class="composer-hint">Enter to send · Shift + Enter for newline</span>
+              </div>
+              <button type="submit" class="send-button" id="sendButton" aria-label="Send message">
+                <svg viewBox="0 0 24 24"><path d="M12 19V5m-6 6 6-6 6 6"/></svg>
+              </button>
+            </div>
+          </form>
+          <div class="composer-disclaimer">Frontend preview · Messages are stored in this browser only</div>
+        </footer>
+      </main>
+    </div>
+    <script type="module" src="/src/js/app.js"></script>
+  </body>
+</html>
