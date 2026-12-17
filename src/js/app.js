@@ -11,6 +11,8 @@ const imageInput = document.getElementById("imageInput");
 const attachmentPreview = document.getElementById("attachmentPreview");
 const historyList = document.getElementById("historyList");
 const currentTitle = document.getElementById("currentTitle");
+const openSidebar = document.getElementById("openSidebar");
+const closeSidebarButton = document.getElementById("closeSidebar");
 
 let files = [];
 let chats = [];
@@ -27,12 +29,20 @@ function toggleTheme() {
   setTheme(root.dataset.theme === "dark" ? "light" : "dark");
 }
 document.getElementById("themeToggle").addEventListener("click", toggleTheme);
-document.getElementById("headerTheme").addEventListener("click", toggleTheme);
 
-document.getElementById("openSidebar").addEventListener("click", function () {
-  sidebar.classList.toggle("collapsed");
+function setSidebarOpen(isOpen) {
+  sidebar.classList.toggle("collapsed", !isOpen);
+  openSidebar.setAttribute("aria-expanded", String(isOpen));
+  closeSidebarButton.setAttribute("aria-expanded", String(isOpen));
+}
+
+openSidebar.addEventListener("click", function () {
+  setSidebarOpen(sidebar.classList.contains("collapsed"));
 });
-if (window.innerWidth <= 760) sidebar.classList.add("collapsed");
+closeSidebarButton.addEventListener("click", function () {
+  setSidebarOpen(false);
+});
+setSidebarOpen(window.innerWidth > 760);
 
 function scrollToBottom() {
   chatScroll.scrollTop = chatScroll.scrollHeight;
@@ -120,11 +130,26 @@ function renderHistory() {
   chats.forEach(function (chat) {
     const button = document.createElement("button");
     button.className = "history-item";
+    if (chat === currentChat) button.classList.add("active");
     button.type = "button";
-    button.textContent = chat.title;
+    const icon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    icon.setAttribute("viewBox", "0 0 24 24");
+    const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    path.setAttribute("d", "M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v9a2.5 2.5 0 0 1-2.5 2.5H9l-5 4v-15.5Z");
+    icon.appendChild(path);
+    const title = document.createElement("span");
+    title.textContent = chat.title;
+    const more = document.createElement("span");
+    more.className = "history-more";
+    more.textContent = "···";
+    button.append(icon, title, more);
     button.addEventListener("click", function () {
       currentChat = chat;
       currentTitle.textContent = chat.title;
+      historyList.querySelectorAll(".history-item").forEach(function (item) {
+        item.classList.remove("active");
+      });
+      button.classList.add("active");
       messageList.innerHTML = "";
       chat.messages.forEach(function (message) {
         const article = document.createElement("article");
@@ -138,7 +163,7 @@ function renderHistory() {
         article.append(bubble, avatar);
         messageList.appendChild(article);
       });
-      if (window.innerWidth <= 760) sidebar.classList.add("collapsed");
+      if (window.innerWidth <= 760) setSidebarOpen(false);
     });
     historyList.appendChild(button);
   });
@@ -154,7 +179,7 @@ function startNewChat() {
   renderFiles();
   renderHistory();
   messageInput.value = "";
-  if (window.innerWidth <= 760) sidebar.classList.add("collapsed");
+  if (window.innerWidth <= 760) setSidebarOpen(false);
   messageInput.focus();
 }
 document.getElementById("newChat").addEventListener("click", startNewChat);
@@ -189,6 +214,12 @@ messageInput.addEventListener("keydown", function (event) {
 });
 
 document.addEventListener("click", async function (event) {
+  const removeButton = event.target.closest(".attachment-remove");
+  if (removeButton) {
+    const attachment = removeButton.closest(".image-attachment, .file-attachment");
+    if (attachment) attachment.remove();
+  }
+
   const button = event.target.closest(".copy-button");
   if (!button) return;
   try {

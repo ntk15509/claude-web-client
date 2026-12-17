@@ -11,10 +11,15 @@
     <aside class="sidebar" id="sidebar">
       <div class="sidebar-top">
         <a class="brand" href="#" aria-label="Home"><span class="brand-mark">✳</span></a>
-        <button class="icon-button theme-toggle" id="themeToggle" aria-label="Switch theme" title="Switch theme">
-          <svg class="sun-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.5"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg>
-          <svg class="moon-icon" viewBox="0 0 24 24"><path d="M20.2 15.2A8.5 8.5 0 0 1 8.8 3.8 8.6 8.6 0 1 0 20.2 15.2Z"/></svg>
-        </button>
+        <div class="sidebar-actions">
+          <button class="icon-button theme-toggle" id="themeToggle" aria-label="Switch theme" title="Switch theme">
+            <svg class="sun-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.5"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg>
+            <svg class="moon-icon" viewBox="0 0 24 24"><path d="M20.2 15.2A8.5 8.5 0 0 1 8.8 3.8 8.6 8.6 0 1 0 20.2 15.2Z"/></svg>
+          </button>
+          <button class="icon-button close-sidebar" id="closeSidebar" aria-label="Close sidebar" title="Close sidebar">
+            <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>
+          </button>
+        </div>
       </div>
       <button class="new-chat-button" id="newChat"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span>New Chat</span></button>
       <div class="history-list" id="historyList">
@@ -25,13 +30,9 @@
     <main class="main-panel">
       <header class="topbar">
         <div class="topbar-left">
-          <button class="icon-button mobile-menu" id="openSidebar" aria-label="Open sidebar"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+          <button class="icon-button mobile-menu" id="openSidebar" aria-label="Toggle sidebar" aria-expanded="true"><span class="mobile-brand-mark" aria-hidden="true">✳</span></button>
           <button class="chat-title-button" id="chatTitle"><span id="currentTitle">Untitled Chat</span><svg viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></svg></button>
         </div>
-        <button class="icon-button header-theme" id="headerTheme" aria-label="Switch theme" title="Switch theme">
-          <svg class="sun-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.5"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg>
-          <svg class="moon-icon" viewBox="0 0 24 24"><path d="M20.2 15.2A8.5 8.5 0 0 1 8.8 3.8 8.6 8.6 0 1 0 20.2 15.2Z"/></svg>
-        </button>
       </header>
 
       <section class="chat-scroll" id="chatScroll">
