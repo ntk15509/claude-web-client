@@ -177,3 +177,98 @@ button:focus-visible,textarea:focus-visible,a:focus-visible{outline:2px solid #7
 @media(prefers-reduced-motion:reduce){
  *{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}
 }
+
+
+.app-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    display: grid;
+    place-items: center;
+    padding: 20px;
+    background: rgba(0, 0, 0, 0.45);
+    backdrop-filter: blur(4px);
+}
+
+.app-modal {
+    width: min(380px, 100%);
+    padding: 22px;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    background: var(--surface);
+    color: var(--text);
+    box-shadow: var(--shadow);
+}
+
+.app-modal h3 {
+    margin: 0 0 18px;
+    font-size: 16px;
+}
+
+.app-modal p {
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.modal-label {
+    display: block;
+    margin-bottom: 7px;
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.modal-input {
+    width: 100%;
+    padding: 11px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    outline: none;
+    background: var(--bg);
+    color: var(--text);
+}
+
+.modal-input:focus {
+    border-color: #7198db;
+}
+
+.modal-error {
+    margin-top: 8px;
+    color: #e36b6b;
+    font-size: 12px;
+}
+
+.modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 20px;
+}
+
+.modal-actions button {
+    padding: 8px 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--surface-2);
+    color: var(--text);
+    font-size: 12px;
+}
+
+.modal-actions button:hover {
+    background: var(--hover);
+}
+
+.modal-actions .modal-delete {
+    color: #e36b6b;
+}
+
+.modal-actions .modal-save {
+    background: var(--send);
+    color: var(--send-text);
+    border-color: transparent;
+}
+
+.modal-actions button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}

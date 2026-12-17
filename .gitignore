@@ -1,0 +1,33 @@
+# Dependencies
+node_modules/
+
+# Build
+dist/
+.vite/
+coverage/
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+
+# Keep Supabase backend local
+/supabase/
+
+# IDE
+.vscode/
+.idea/
+
+# Credentials
+*.pem
+*.key
+*.p12
+*.pfx
+credentials.json
+service-account.json
+secrets.json
+
+# Logs and OS
+*.log
+.DS_Store
+Thumbs.db

@@ -1,5 +1,14 @@
 import "../css/style.css";
 
+import {
+    createConversation,
+    getConversations,
+    getMessages,
+    addMessage as saveMessage,
+    renameConversation,
+    deleteConversation
+} from "./services/chatData.js";
+
 const root = document.documentElement;
 const sidebar = document.getElementById("sidebar");
 const messageList = document.getElementById("messageList");
@@ -47,6 +56,51 @@ setSidebarOpen(window.innerWidth > 760);
 function scrollToBottom() {
   chatScroll.scrollTop = chatScroll.scrollHeight;
 }
+
+
+function renderStoredMessages(messages) {
+    messageList.innerHTML = "";
+
+    messages.forEach(function (message) {
+        const article = document.createElement("article");
+
+        if (message.role === "assistant") {
+            article.className = "message assistant-message";
+
+            const avatar = document.createElement("div");
+            avatar.className = "assistant-avatar";
+            avatar.textContent = "✳";
+
+            const body = document.createElement("div");
+            body.className = "message-body";
+
+            const bubble = document.createElement("div");
+            bubble.className = "message-bubble assistant-bubble";
+            bubble.textContent = message.content;
+
+            body.appendChild(bubble);
+            article.append(avatar, body);
+
+        } else {
+            article.className = "message user-message";
+
+            const bubble = document.createElement("div");
+            bubble.className = "user-bubble";
+            bubble.textContent = message.content;
+
+            const avatar = document.createElement("div");
+            avatar.className = "user-avatar";
+            avatar.textContent = "●";
+
+            article.append(bubble, avatar);
+        }
+
+        messageList.appendChild(article);
+    });
+
+    scrollToBottom();
+}
+
 
 function formatSize(size) {
   return size < 1024 * 1024 ? Math.max(1, Math.round(size / 1024)) + " KB" : (size / (1024 * 1024)).toFixed(1) + " MB";
@@ -125,82 +179,355 @@ function addMessage(content, attachments) {
   scrollToBottom();
 }
 
-function renderHistory() {
-  historyList.innerHTML = "";
-  chats.forEach(function (chat) {
-    const button = document.createElement("button");
-    button.className = "history-item";
-    if (chat === currentChat) button.classList.add("active");
-    button.type = "button";
-    const icon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-    icon.setAttribute("viewBox", "0 0 24 24");
-    const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
-    path.setAttribute("d", "M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v9a2.5 2.5 0 0 1-2.5 2.5H9l-5 4v-15.5Z");
-    icon.appendChild(path);
-    const title = document.createElement("span");
-    title.textContent = chat.title;
-    const more = document.createElement("span");
-    more.className = "history-more";
-    more.textContent = "···";
-    button.append(icon, title, more);
-    button.addEventListener("click", function () {
-      currentChat = chat;
-      currentTitle.textContent = chat.title;
-      historyList.querySelectorAll(".history-item").forEach(function (item) {
-        item.classList.remove("active");
-      });
-      button.classList.add("active");
-      messageList.innerHTML = "";
-      chat.messages.forEach(function (message) {
-        const article = document.createElement("article");
-        article.className = "message user-message";
-        const bubble = document.createElement("div");
-        bubble.className = "user-bubble";
-        bubble.textContent = message.content || message.files.join(", ");
-        const avatar = document.createElement("div");
-        avatar.className = "user-avatar";
-        avatar.textContent = "●";
-        article.append(bubble, avatar);
-        messageList.appendChild(article);
-      });
-      if (window.innerWidth <= 760) setSidebarOpen(false);
+
+function openConversationDialog(chat) {
+    const overlay = document.createElement("div");
+    overlay.className = "app-modal-backdrop";
+
+    const modal = document.createElement("div");
+    modal.className = "app-modal";
+
+    function closeModal() {
+        overlay.remove();
+    }
+
+    function renderConfirmation() {
+        modal.innerHTML = `
+            <h3>Delete conversation?</h3>
+            <p>This conversation and all its messages will be deleted permanently.</p>
+            <div class="modal-actions">
+                <button class="modal-cancel">Cancel</button>
+                <button class="modal-delete">Delete</button>
+            </div>
+        `;
+
+        modal.querySelector(".modal-cancel")
+            .addEventListener("click", closeModal);
+
+        modal.querySelector(".modal-delete")
+            .addEventListener("click", async function () {
+                this.disabled = true;
+
+                try {
+                    await deleteConversation(chat.id);
+
+                    chats = chats.filter(function (item) {
+                        return item.id !== chat.id;
+                    });
+
+                    if (currentChat.id === chat.id) {
+                        currentChat = {
+                            title: "New Chat",
+                            messages: []
+                        };
+
+                        currentTitle.textContent = "New Chat";
+                        messageList.innerHTML = "";
+                    }
+
+                    renderHistory();
+                    closeModal();
+
+                } catch (error) {
+                    console.error("Delete failed:", error);
+                    this.disabled = false;
+                }
+            });
+    }
+
+    modal.innerHTML = `
+        <h3>Conversation options</h3>
+
+        <label class="modal-label">Conversation name</label>
+
+        <input
+            class="modal-input"
+            type="text"
+            maxlength="120"
+            value=""
+        >
+
+        <div class="modal-error"></div>
+
+        <div class="modal-actions">
+            <button class="modal-cancel">Cancel</button>
+            <button class="modal-delete">Delete</button>
+            <button class="modal-save">Save</button>
+        </div>
+    `;
+
+    modal.querySelector(".modal-input").value = chat.title;
+
+    const input = modal.querySelector(".modal-input");
+    const error = modal.querySelector(".modal-error");
+
+    modal.querySelector(".modal-cancel")
+        .addEventListener("click", closeModal);
+
+    modal.querySelector(".modal-save")
+        .addEventListener("click", async function () {
+            const newTitle = input.value.trim();
+
+            if (!newTitle) {
+                error.textContent = "Title cannot be empty.";
+                return;
+            }
+
+            this.disabled = true;
+
+            try {
+                await renameConversation(chat.id, newTitle);
+
+                chat.title = newTitle;
+
+                if (currentChat.id === chat.id) {
+                    currentTitle.textContent = newTitle;
+                }
+
+                renderHistory();
+                closeModal();
+
+            } catch (err) {
+                console.error("Rename failed:", err);
+                error.textContent = "Unable to rename conversation.";
+                this.disabled = false;
+            }
+        });
+
+    modal.querySelector(".modal-delete")
+        .addEventListener("click", renderConfirmation);
+
+    overlay.addEventListener("click", function (event) {
+        if (event.target === overlay) closeModal();
     });
-    historyList.appendChild(button);
-  });
+
+    overlay.appendChild(modal);
+    document.body.appendChild(overlay);
+
+    input.focus();
+    input.select();
 }
+
+
+
+function renderHistory() {
+    historyList.innerHTML = "";
+
+    chats.forEach(function (chat) {
+        const button = document.createElement("button");
+        button.className = "history-item";
+        button.type = "button";
+
+        if (chat.id && chat.id === currentChat.id) {
+            button.classList.add("active");
+        }
+
+        // Conversation icon
+        const icon = document.createElementNS(
+            "http://www.w3.org/2000/svg",
+            "svg"
+        );
+
+        icon.setAttribute("viewBox", "0 0 24 24");
+
+        const path = document.createElementNS(
+            "http://www.w3.org/2000/svg",
+            "path"
+        );
+
+        path.setAttribute(
+            "d",
+            "M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v9a2.5 2.5 0 0 1-2.5 2.5H9l-5 4v-15.5Z"
+        );
+
+        icon.appendChild(path);
+
+        // Conversation title
+        const title = document.createElement("span");
+        title.textContent = chat.title;
+
+        // More options
+        const more = document.createElement("span");
+        more.className = "history-more";
+        more.textContent = "···";
+        more.setAttribute("role", "button");
+        more.setAttribute("tabindex", "0");
+        more.setAttribute("aria-label", "Conversation options");
+
+        more.addEventListener("click", function (event) {
+            event.preventDefault();
+            event.stopPropagation();
+
+            openConversationDialog(chat);
+        });
+
+        more.addEventListener("keydown", function (event) {
+            if (event.key === "Enter" || event.key === " ") {
+                event.preventDefault();
+                event.stopPropagation();
+
+                openConversationDialog(chat);
+            }
+        });
+
+        button.append(icon, title, more);
+
+        // Open conversation
+        button.addEventListener("click", async function () {
+            currentChat = chat;
+            currentTitle.textContent = chat.title;
+
+            historyList.querySelectorAll(".history-item").forEach(
+                function (item) {
+                    item.classList.remove("active");
+                }
+            );
+
+            button.classList.add("active");
+            messageList.innerHTML = "";
+
+            try {
+                const messages = await getMessages(chat.id);
+
+                chat.messages = messages;
+                renderStoredMessages(messages);
+
+            } catch (error) {
+                console.error("Failed to load messages:", error);
+            }
+
+            if (window.innerWidth <= 760) {
+                setSidebarOpen(false);
+            }
+        });
+
+        historyList.appendChild(button);
+    });
+}
+
+
+
+async function loadConversationsFromDatabase() {
+    try {
+        const conversations = await getConversations();
+
+        chats = conversations.map(function (chat) {
+            return {
+                ...chat,
+                messages: []
+            };
+        });
+
+        renderHistory();
+
+        // Remove demo messages from HTML
+        messageList.innerHTML = "";
+
+        currentChat = {
+            title: "New Chat",
+            messages: []
+        };
+
+        currentTitle.textContent = "New Chat";
+
+    } catch (error) {
+        console.error("Failed to load conversations:", error);
+    }
+}
+
+
 
 function startNewChat() {
-  if (currentChat.messages.length && !chats.includes(currentChat)) chats.push(currentChat);
-  currentChat = { title: "Untitled Chat", messages: [] };
-  currentTitle.textContent = currentChat.title;
-  messageList.innerHTML = "";
-  files.forEach(function (file) { URL.revokeObjectURL(file.url); });
-  files = [];
-  renderFiles();
-  renderHistory();
-  messageInput.value = "";
-  if (window.innerWidth <= 760) setSidebarOpen(false);
-  messageInput.focus();
+    // Create a temporary conversation
+    currentChat = {
+        title: "New Chat",
+        messages: []
+    };
+
+    currentTitle.textContent = currentChat.title;
+    messageList.innerHTML = "";
+
+    // Clear attachments
+    files.forEach(function (file) {
+        URL.revokeObjectURL(file.url);
+    });
+
+    files = [];
+    renderFiles();
+
+    messageInput.value = "";
+    messageInput.style.height = "auto";
+
+    renderHistory();
+
+    if (window.innerWidth <= 760) {
+        setSidebarOpen(false);
+    }
+
+    messageInput.focus();
 }
+
+
 document.getElementById("newChat").addEventListener("click", startNewChat);
 
-chatForm.addEventListener("submit", function (event) {
-  event.preventDefault();
-  const content = messageInput.value.trim();
-  if (!content && !files.length) return;
-  const attachments = files.slice();
-  addMessage(content, attachments);
-  if (currentChat.title === "Untitled Chat") {
-    currentChat.title = content ? content.slice(0, 28) : attachments[0].name;
-    currentTitle.textContent = currentChat.title;
-    if (!chats.includes(currentChat)) chats.push(currentChat);
-    renderHistory();
-  }
-  files = [];
-  renderFiles();
-  messageInput.value = "";
-  messageInput.style.height = "auto";
+
+let isSending = false;
+
+chatForm.addEventListener("submit", async function (event) {
+    event.preventDefault();
+
+    const content = messageInput.value.trim();
+
+    if (!content || isSending) return;
+
+    isSending = true;
+
+    const sendButton = chatForm.querySelector(".send-button");
+    sendButton.disabled = true;
+
+    try {
+        // 1. Create conversation if needed
+        if (!currentChat.id) {
+            const title = content.slice(0, 28);
+
+            const conversation = await createConversation(title);
+
+            currentChat = {
+                ...conversation,
+                messages: []
+            };
+
+            chats.unshift(currentChat);
+            currentTitle.textContent = conversation.title;
+
+            renderHistory();
+        }
+
+        // 2. Save user message to Database
+        await saveMessage(
+            currentChat.id,
+            "user",
+            content
+        );
+
+        // 3. Display message on UI
+        addMessage(content, []);
+
+        // 4. Clear composer
+        messageInput.value = "";
+        messageInput.style.height = "auto";
+
+    } catch (error) {
+        console.error("Send message failed:", error);
+        alert("Unable to save message. Please try again.");
+
+    } finally {
+        isSending = false;
+        sendButton.disabled = false;
+        messageInput.focus();
+    }
 });
+
 
 messageInput.addEventListener("input", function () {
   messageInput.style.height = "auto";
@@ -230,3 +557,5 @@ document.addEventListener("click", async function (event) {
     button.textContent = "Copy failed";
   }
 });
+
+loadConversationsFromDatabase();
