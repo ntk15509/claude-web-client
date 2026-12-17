@@ -62,3 +62,25 @@ export function deleteConversation(conversationId) {
         conversationId
     });
 }
+
+export async function sendMessage(conversationId, content) {
+  const response = await fetch("/api/chat-data", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({
+      action: "send",
+      conversationId,
+      content
+    })
+  });
+
+  const result = await response.json();
+
+  if (!response.ok || !result.success) {
+    throw new Error(result.error || "Failed to send message");
+  }
+
+  return result.data;
+}

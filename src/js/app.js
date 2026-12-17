@@ -4,7 +4,7 @@ import {
     createConversation,
     getConversations,
     getMessages,
-    addMessage as saveMessage,
+    sendMessage,
     renameConversation,
     deleteConversation
 } from "./services/chatData.js";
@@ -503,15 +503,26 @@ chatForm.addEventListener("submit", async function (event) {
             renderHistory();
         }
 
-        // 2. Save user message to Database
-        await saveMessage(
-            currentChat.id,
-            "user",
-            content
-        );
+        // 2. Send message to Claude
+const assistantMessage = await sendMessage(
+    currentChat.id,
+    content
+);
 
-        // 3. Display message on UI
-        addMessage(content, []);
+// 3. Update messages
+const updatedMessages = [
+    ...currentChat.messages,
+    {
+        role: "user",
+        content: content
+    },
+    assistantMessage
+];
+
+currentChat.messages = updatedMessages;
+
+// 4. Display messages
+renderStoredMessages(updatedMessages);
 
         // 4. Clear composer
         messageInput.value = "";
@@ -519,7 +530,7 @@ chatForm.addEventListener("submit", async function (event) {
 
     } catch (error) {
         console.error("Send message failed:", error);
-        alert("Unable to save message. Please try again.");
+        alert(error.message || "Unable to send message. Please try again.");
 
     } finally {
         isSending = false;
