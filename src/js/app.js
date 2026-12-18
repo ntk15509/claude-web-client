@@ -175,6 +175,39 @@ function scrollToBottom() {
   chatScroll.scrollTop = chatScroll.scrollHeight;
 }
 
+function createTypingIndicator() {
+  const article = document.createElement("article");
+  article.className = "message assistant-message typing-indicator";
+  article.setAttribute("role", "status");
+  article.setAttribute("aria-live", "polite");
+
+  const avatar = document.createElement("div");
+  avatar.className = "assistant-avatar";
+  avatar.textContent = "✳";
+
+  const body = document.createElement("div");
+  body.className = "message-body";
+
+  const bubble = document.createElement("div");
+  bubble.className = "message-bubble assistant-bubble typing-bubble";
+
+  const label = document.createElement("span");
+  label.className = "typing-label";
+  label.textContent = "Claude is thinking";
+
+  const dots = document.createElement("span");
+  dots.className = "typing-dots";
+  dots.setAttribute("aria-hidden", "true");
+  for (let index = 0; index < 3; index += 1) {
+    dots.appendChild(document.createElement("span"));
+  }
+
+  bubble.append(label, dots);
+  body.appendChild(bubble);
+  article.append(avatar, body);
+  return article;
+}
+
 function renderModelPicker() {
   const groupedModels = models.reduce(function (groups, model) {
     if (!groups[model.family]) groups[model.family] = [];
@@ -347,7 +380,7 @@ document.getElementById("attachAny").addEventListener("click", function () { fil
 fileInput.addEventListener("change", function () { addFiles(fileInput.files); fileInput.value = ""; });
 imageInput.addEventListener("change", function () { addFiles(imageInput.files); imageInput.value = ""; });
 
-function addMessage(content, attachments) {
+function renderUserMessage(content, attachments) {
   const article = document.createElement("article");
   article.className = "message user-message";
   const bubble = document.createElement("div");
@@ -373,8 +406,8 @@ function addMessage(content, attachments) {
   avatar.textContent = "●";
   article.appendChild(avatar);
   messageList.appendChild(article);
-  currentChat.messages.push({ content: content, files: attachments.map(function (file) { return file.name; }) });
   scrollToBottom();
+  return article;
 }
 
 
@@ -672,64 +705,80 @@ chatForm.addEventListener("submit", async function (event) {
     if (!content || isSending) return;
 
     isSending = true;
+    const sendingChat = currentChat;
+    const userMessage = renderUserMessage(content, []);
+    messageInput.value = "";
+    messageInput.style.height = "auto";
 
     const sendButton = chatForm.querySelector(".send-button");
     sendButton.disabled = true;
+    sendButton.setAttribute("aria-busy", "true");
+    const typingIndicator = createTypingIndicator();
+    messageList.appendChild(typingIndicator);
+    scrollToBottom();
 
     try {
         // 1. Create conversation if needed
-        if (!currentChat.id) {
+        let targetChat = sendingChat;
+        if (!targetChat.id) {
             const title = content.slice(0, 28);
 
             const conversation = await createConversation(title);
 
-            currentChat = {
+            targetChat = {
                 ...conversation,
                 messages: []
             };
 
-            chats.unshift(currentChat);
-            currentTitle.textContent = conversation.title;
+            chats.unshift(targetChat);
+            if (currentChat === sendingChat) {
+                currentChat = targetChat;
+                currentTitle.textContent = conversation.title;
+            }
 
             renderHistory();
         }
 
         // 2. Send message to Claude
 
-const assistantMessage = await sendMessage(
-    currentChat.id,
-    content,
-    selectedModelId
-);
+        const assistantMessage = await sendMessage(
+            targetChat.id,
+            content,
+            selectedModelId
+        );
 
-// 3. Update messages
-const updatedMessages = [
-    ...currentChat.messages,
-    {
-        role: "user",
-        content: content
-    },
-    assistantMessage
-];
+        const updatedMessages = [
+            ...targetChat.messages,
+            {
+                role: "user",
+                content: content
+            },
+            assistantMessage
+        ];
 
-currentChat.messages = updatedMessages;
-
-// 4. Display messages
-renderStoredMessages(updatedMessages);
-
-        // 4. Clear composer
-        messageInput.value = "";
-        messageInput.style.height = "auto";
+        targetChat.messages = updatedMessages;
+        if (currentChat === targetChat) {
+            renderStoredMessages(updatedMessages);
+        }
 
     } catch (error) {
+        userMessage.remove();
+        if (!messageInput.value) {
+            messageInput.value = content;
+            messageInput.style.height = "auto";
+            messageInput.style.height = Math.min(messageInput.scrollHeight, 140) + "px";
+        }
+
         if (error.status !== 401) {
             console.error("Send message failed:", error);
             alert(error.message || "Unable to send message. Please try again.");
         }
 
     } finally {
+        typingIndicator.remove();
         isSending = false;
         sendButton.disabled = false;
+        sendButton.setAttribute("aria-busy", "false");
         messageInput.focus();
     }
 });
