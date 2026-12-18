@@ -96,7 +96,9 @@ if (savedSessionToken) {
         .then(openChat)
         .catch(function (error) {
             if (error.status !== 401) {
-                showLogin("Unable to verify your saved session. Check your connection and try again.");
+                showLogin(error.status === 0
+                    ? error.message
+                    : "Unable to verify your saved session. Check your connection and try again.");
             }
         })
         .finally(function () {

@@ -1,6 +1,30 @@
 
-const ENDPOINT = "/api/chat-data";
 const SESSION_TOKEN_KEY = "client-session-token";
+
+function getApiConfig() {
+    if (import.meta.env.DEV) {
+        return { endpoint: "/api/chat-data" };
+    }
+
+    if (import.meta.env.PROD) {
+        const supabaseUrl = import.meta.env.VITE_SUPABASE_URL?.trim();
+        const publishableKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY?.trim();
+
+        if (!supabaseUrl || !publishableKey) {
+            throw new ApiError(
+                "Production API configuration is missing VITE_SUPABASE_URL or VITE_SUPABASE_PUBLISHABLE_KEY.",
+                0
+            );
+        }
+
+        return {
+            endpoint: `${supabaseUrl.replace(/\/+$/, "")}/functions/v1/chat-data`,
+            publishableKey
+        };
+    }
+
+    throw new ApiError("Unable to determine the API environment.", 0);
+}
 
 export function getSessionToken() {
     return localStorage.getItem(SESSION_TOKEN_KEY);
@@ -24,9 +48,14 @@ class ApiError extends Error {
 }
 
 async function request(action, payload = {}, requiresAuth = true) {
+    const { endpoint, publishableKey } = getApiConfig();
     const headers = {
         "Content-Type": "application/json"
     };
+
+    if (publishableKey) {
+        headers.apikey = publishableKey;
+    }
 
     if (requiresAuth) {
         const sessionToken = getSessionToken();
@@ -39,7 +68,7 @@ async function request(action, payload = {}, requiresAuth = true) {
         headers.Authorization = `Bearer ${sessionToken}`;
     }
 
-    const response = await fetch(ENDPOINT, {
+    const response = await fetch(endpoint, {
         method: "POST",
         headers,
         body: JSON.stringify({
