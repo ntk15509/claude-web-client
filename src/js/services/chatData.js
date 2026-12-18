@@ -1,27 +1,83 @@
 
 const ENDPOINT = "/api/chat-data";
+const SESSION_TOKEN_KEY = "client-session-token";
 
-async function request(action, payload = {}) {
+export function getSessionToken() {
+    return localStorage.getItem(SESSION_TOKEN_KEY);
+}
+
+export function logout() {
+    localStorage.removeItem(SESSION_TOKEN_KEY);
+}
+
+function expireSession() {
+    logout();
+    window.dispatchEvent(new Event("chat-data:unauthorized"));
+}
+
+class ApiError extends Error {
+    constructor(message, status) {
+        super(message);
+        this.name = "ApiError";
+        this.status = status;
+    }
+}
+
+async function request(action, payload = {}, requiresAuth = true) {
+    const headers = {
+        "Content-Type": "application/json"
+    };
+
+    if (requiresAuth) {
+        const sessionToken = getSessionToken();
+
+        if (!sessionToken) {
+            expireSession();
+            throw new ApiError("Unauthorized", 401);
+        }
+
+        headers.Authorization = `Bearer ${sessionToken}`;
+    }
+
     const response = await fetch(ENDPOINT, {
         method: "POST",
-        headers: {
-            "Content-Type": "application/json"
-        },
+        headers,
         body: JSON.stringify({
             action,
             ...payload
         })
     });
 
-    const result = await response.json();
+    let result;
+    try {
+        result = await response.json();
+    } catch {
+        throw new ApiError(`Request failed: ${response.status}`, response.status);
+    }
 
     if (!response.ok || !result.success) {
-        throw new Error(
-            result.error || `Request failed: ${response.status}`
+        if (response.status === 401 && requiresAuth) {
+            expireSession();
+        }
+
+        throw new ApiError(
+            result.error || `Request failed: ${response.status}`,
+            response.status
         );
     }
 
     return result.data;
+}
+
+export async function login(accessKey) {
+    const data = await request("login", { accessKey }, false);
+
+    if (typeof data?.sessionToken !== "string" || !data.sessionToken) {
+        throw new Error("The login response did not contain a session token.");
+    }
+
+    localStorage.setItem(SESSION_TOKEN_KEY, data.sessionToken);
+    return data;
 }
 
 // Create conversation
@@ -63,24 +119,10 @@ export function deleteConversation(conversationId) {
     });
 }
 
-export async function sendMessage(conversationId, content) {
-  const response = await fetch("/api/chat-data", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json"
-    },
-    body: JSON.stringify({
-      action: "send",
-      conversationId,
-      content
-    })
-  });
-
-  const result = await response.json();
-
-  if (!response.ok || !result.success) {
-    throw new Error(result.error || "Failed to send message");
-  }
-
-  return result.data;
+export function sendMessage(conversationId, content, modelId) {
+    return request("send", {
+        conversationId,
+        content,
+        model: modelId
+    });
 }

@@ -7,7 +7,22 @@
   <title>Claude</title>
 </head>
 <body>
-  <div class="app-shell">
+  <main class="login-screen" id="loginScreen">
+    <section class="login-card" aria-labelledby="loginTitle">
+      <a class="login-brand" href="#" aria-label="Claude home"><span class="brand-mark">✳</span></a>
+      <h1 id="loginTitle">Sign in</h1>
+      <p class="login-description">Enter your access key to continue to your chats.</p>
+      <form class="login-form" id="loginForm">
+        <label for="accessKey">Access key</label>
+        <input id="accessKey" name="accessKey" type="password" autocomplete="off" required maxlength="256" placeholder="Enter your access key">
+        <p class="login-error" id="loginError" role="alert" aria-live="polite"></p>
+        <button class="login-button" id="loginButton" type="submit">
+          <span id="loginButtonLabel">Sign in</span>
+        </button>
+      </form>
+    </section>
+  </main>
+  <div class="app-shell" id="appShell" hidden>
     <aside class="sidebar" id="sidebar">
       <div class="sidebar-top">
         <a class="brand" href="#" aria-label="Home"><span class="brand-mark">✳</span></a>

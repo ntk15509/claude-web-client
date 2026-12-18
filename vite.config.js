@@ -8,8 +8,7 @@ export default defineConfig(({ mode }) => {
 
   if (
     env.SUPABASE_URL &&
-    env.SUPABASE_PUBLISHABLE_KEY &&
-    env.DEV_API_TOKEN
+    env.SUPABASE_PUBLISHABLE_KEY
   ) {
     proxy['/api/chat-data'] = {
       target: env.SUPABASE_URL,
@@ -23,11 +22,6 @@ export default defineConfig(({ mode }) => {
           proxyReq.setHeader(
             'apikey',
             env.SUPABASE_PUBLISHABLE_KEY
-          )
-
-          proxyReq.setHeader(
-            'x-dev-token',
-            env.DEV_API_TOKEN
           )
         })
       }

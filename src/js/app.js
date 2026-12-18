@@ -6,10 +6,108 @@ import {
     getMessages,
     sendMessage,
     renameConversation,
-    deleteConversation
+    deleteConversation,
+    getSessionToken,
+    login
 } from "./services/chatData.js";
 
+const appShell = document.getElementById("appShell");
+const loginScreen = document.getElementById("loginScreen");
+const loginForm = document.getElementById("loginForm");
+const accessKeyInput = document.getElementById("accessKey");
+const loginError = document.getElementById("loginError");
+const loginButton = document.getElementById("loginButton");
+const loginButtonLabel = document.getElementById("loginButtonLabel");
 const root = document.documentElement;
+let chatInitialized = false;
+let refreshConversations;
+
+function setTheme(theme) {
+    root.dataset.theme = theme;
+    localStorage.setItem("client-theme", theme);
+    document.querySelector('meta[name="theme-color"]').content =
+        theme === "dark" ? "#1b1c20" : "#f7f7f8";
+}
+
+setTheme(localStorage.getItem("client-theme") || "light");
+
+function showLogin(message = "") {
+    loginScreen.hidden = false;
+    appShell.hidden = true;
+    loginError.textContent = message;
+    document.querySelectorAll(".app-modal-backdrop").forEach(function (modal) {
+        modal.remove();
+    });
+}
+
+function showChat() {
+    loginScreen.hidden = true;
+    appShell.hidden = false;
+}
+
+async function openChat(conversations) {
+    if (!chatInitialized) {
+        initializeChat(conversations);
+        chatInitialized = true;
+    } else {
+        refreshConversations(conversations);
+    }
+
+    showChat();
+}
+
+window.addEventListener("chat-data:unauthorized", function () {
+    showLogin("Your session has expired. Sign in again to continue.");
+});
+
+loginForm.addEventListener("submit", async function (event) {
+    event.preventDefault();
+
+    const accessKey = accessKeyInput.value;
+    loginError.textContent = "";
+    loginButton.disabled = true;
+    loginButtonLabel.textContent = "Signing in...";
+
+    let authenticated = false;
+    try {
+        await login(accessKey);
+        authenticated = true;
+        accessKeyInput.value = "";
+
+        const conversations = await getConversations();
+        await openChat(conversations);
+    } catch (error) {
+        accessKeyInput.value = "";
+        if (!authenticated || error.status !== 401) {
+            loginError.textContent = error.message || "Unable to sign in. Please try again.";
+        }
+    } finally {
+        loginButton.disabled = false;
+        loginButtonLabel.textContent = "Sign in";
+    }
+});
+
+const savedSessionToken = getSessionToken();
+if (savedSessionToken) {
+    loginButton.disabled = true;
+    loginButtonLabel.textContent = "Checking session...";
+
+    getConversations()
+        .then(openChat)
+        .catch(function (error) {
+            if (error.status !== 401) {
+                showLogin("Unable to verify your saved session. Check your connection and try again.");
+            }
+        })
+        .finally(function () {
+            loginButton.disabled = false;
+            loginButtonLabel.textContent = "Sign in";
+        });
+} else {
+    accessKeyInput.focus();
+}
+
+function initializeChat(initialConversations) {
 const sidebar = document.getElementById("sidebar");
 const messageList = document.getElementById("messageList");
 const chatScroll = document.getElementById("chatScroll");
@@ -53,13 +151,6 @@ if (!models.some(function (model) { return model.id === selectedModelId; })) {
 let files = [];
 let chats = [];
 let currentChat = { title: "Untitled Chat", messages: [] };
-
-function setTheme(theme) {
-  root.dataset.theme = theme;
-  localStorage.setItem("client-theme", theme);
-  document.querySelector('meta[name="theme-color"]').content = theme === "dark" ? "#1b1c20" : "#f7f7f8";
-}
-setTheme(localStorage.getItem("client-theme") || "light");
 
 function toggleTheme() {
   setTheme(root.dataset.theme === "dark" ? "light" : "dark");
@@ -514,32 +605,25 @@ function renderHistory() {
 
 
 
-async function loadConversationsFromDatabase() {
-    try {
-        const conversations = await getConversations();
-
-        chats = conversations.map(function (chat) {
-            return {
-                ...chat,
-                messages: []
-            };
-        });
-
-        renderHistory();
-
-        // Remove demo messages from HTML
-        messageList.innerHTML = "";
-
-        currentChat = {
-            title: "New Chat",
+function loadConversationsFromDatabase(conversations) {
+    chats = conversations.map(function (chat) {
+        return {
+            ...chat,
             messages: []
         };
+    });
 
-        currentTitle.textContent = "New Chat";
+    renderHistory();
 
-    } catch (error) {
-        console.error("Failed to load conversations:", error);
-    }
+    // Remove demo messages from HTML
+    messageList.innerHTML = "";
+
+    currentChat = {
+        title: "New Chat",
+        messages: []
+    };
+
+    currentTitle.textContent = "New Chat";
 }
 
 
@@ -611,9 +695,11 @@ chatForm.addEventListener("submit", async function (event) {
         }
 
         // 2. Send message to Claude
+
 const assistantMessage = await sendMessage(
     currentChat.id,
-    content
+    content,
+    selectedModelId
 );
 
 // 3. Update messages
@@ -636,8 +722,10 @@ renderStoredMessages(updatedMessages);
         messageInput.style.height = "auto";
 
     } catch (error) {
-        console.error("Send message failed:", error);
-        alert(error.message || "Unable to send message. Please try again.");
+        if (error.status !== 401) {
+            console.error("Send message failed:", error);
+            alert(error.message || "Unable to send message. Please try again.");
+        }
 
     } finally {
         isSending = false;
@@ -676,4 +764,6 @@ document.addEventListener("click", async function (event) {
   }
 });
 
-loadConversationsFromDatabase();
+refreshConversations = loadConversationsFromDatabase;
+loadConversationsFromDatabase(initialConversations);
+}
