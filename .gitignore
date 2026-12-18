@@ -31,3 +31,5 @@ secrets.json
 *.log
 .DS_Store
 Thumbs.db
+
+access-keys-private.json
