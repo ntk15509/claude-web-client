@@ -33,6 +33,14 @@
           <button class="icon-button mobile-menu" id="openSidebar" aria-label="Toggle sidebar" aria-expanded="true"><span class="mobile-brand-mark" aria-hidden="true">✳</span></button>
           <button class="chat-title-button" id="chatTitle"><span id="currentTitle">Untitled Chat</span><svg viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></svg></button>
         </div>
+        <div class="model-picker">
+          <button class="model-picker-trigger" id="modelPickerTrigger" type="button" aria-haspopup="menu" aria-expanded="false">
+            <span class="model-picker-label" id="selectedModelLabel">Claude Sonnet</span>
+            <span class="model-effort" id="selectedModelEffort">Effort 4.6</span>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg>
+          </button>
+          <div class="model-picker-menu" id="modelPickerMenu" role="menu" aria-label="Choose model" hidden></div>
+        </div>
       </header>
 
       <section class="chat-scroll" id="chatScroll">

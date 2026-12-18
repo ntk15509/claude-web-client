@@ -22,6 +22,33 @@ const historyList = document.getElementById("historyList");
 const currentTitle = document.getElementById("currentTitle");
 const openSidebar = document.getElementById("openSidebar");
 const closeSidebarButton = document.getElementById("closeSidebar");
+const modelPickerTrigger = document.getElementById("modelPickerTrigger");
+const modelPickerMenu = document.getElementById("modelPickerMenu");
+const selectedModelLabel = document.getElementById("selectedModelLabel");
+const selectedModelEffort = document.getElementById("selectedModelEffort");
+
+const MODEL_STORAGE_KEY = "client-selected-model";
+const models = [
+  { id: "claude-fable-5", family: "Claude Fable", effort: "5" },
+  { id: "claude-opus-5", family: "Claude Opus", effort: "5" },
+  { id: "claude-opus-4-8", family: "Claude Opus", effort: "4.8" },
+  { id: "claude-opus-4-7", family: "Claude Opus", effort: "4.7" },
+  { id: "claude-opus-4-6", family: "Claude Opus", effort: "4.6" },
+  { id: "claude-opus-5-5", family: "Claude Opus", effort: "5.5" },
+  { id: "claude-sonnet-4-8", family: "Claude Sonnet", effort: "4.8" },
+  { id: "claude-sonnet-4-7", family: "Claude Sonnet", effort: "4.7" },
+  { id: "claude-sonnet-4-6", family: "Claude Sonnet", effort: "4.6" },
+  { id: "claude-sonnet-5-5", family: "Claude Sonnet", effort: "5.5" },
+  { id: "claude-sonnet-5", family: "Claude Sonnet", effort: "5" },
+  { id: "claude-haiku-4-5-20251001", family: "Claude Haiku", effort: "4.5-20251001" },
+  { id: "claude-haiku-4-5", family: "Claude Haiku", effort: "4.5" },
+  { id: "claude-haiku-5-5", family: "Claude Haiku", effort: "5.5" },
+  { id: "amazon-ergo", family: "Amazon Ergo", effort: "—" }
+];
+let selectedModelId = localStorage.getItem(MODEL_STORAGE_KEY);
+if (!models.some(function (model) { return model.id === selectedModelId; })) {
+  selectedModelId = "claude-sonnet-4-6";
+}
 
 let files = [];
 let chats = [];
@@ -56,6 +83,86 @@ setSidebarOpen(window.innerWidth > 760);
 function scrollToBottom() {
   chatScroll.scrollTop = chatScroll.scrollHeight;
 }
+
+function renderModelPicker() {
+  const groupedModels = models.reduce(function (groups, model) {
+    if (!groups[model.family]) groups[model.family] = [];
+    groups[model.family].push(model);
+    return groups;
+  }, {});
+
+  modelPickerMenu.innerHTML = "";
+
+  Object.entries(groupedModels).forEach(function ([family, familyModels]) {
+    const group = document.createElement("section");
+    group.className = "model-picker-group";
+    group.setAttribute("role", "group");
+    group.setAttribute("aria-label", family);
+
+    const heading = document.createElement("h3");
+    heading.className = "model-picker-heading";
+    heading.textContent = family;
+    group.appendChild(heading);
+
+    familyModels.forEach(function (model) {
+      const option = document.createElement("button");
+      option.className = "model-picker-option";
+      option.type = "button";
+      option.setAttribute("role", "menuitemradio");
+      option.setAttribute("aria-checked", String(model.id === selectedModelId));
+      option.dataset.modelId = model.id;
+
+      const modelId = document.createElement("span");
+      modelId.className = "model-picker-id";
+      modelId.textContent = model.id;
+
+      const effort = document.createElement("span");
+      effort.className = "model-picker-option-effort";
+      effort.textContent = "Effort " + model.effort;
+      option.append(modelId, effort);
+      option.addEventListener("click", function () {
+        selectedModelId = model.id;
+        localStorage.setItem(MODEL_STORAGE_KEY, model.id);
+        updateSelectedModel();
+        setModelPickerOpen(false);
+        modelPickerTrigger.focus();
+      });
+
+      group.appendChild(option);
+    });
+
+    modelPickerMenu.appendChild(group);
+  });
+}
+
+function updateSelectedModel() {
+  const model = models.find(function (item) { return item.id === selectedModelId; });
+  selectedModelLabel.textContent = model.family;
+  selectedModelEffort.textContent = "Effort " + model.effort;
+  modelPickerMenu.querySelectorAll(".model-picker-option").forEach(function (option) {
+    option.setAttribute("aria-checked", String(option.dataset.modelId === selectedModelId));
+  });
+}
+
+function setModelPickerOpen(isOpen) {
+  modelPickerMenu.hidden = !isOpen;
+  modelPickerTrigger.setAttribute("aria-expanded", String(isOpen));
+}
+
+renderModelPicker();
+updateSelectedModel();
+modelPickerTrigger.addEventListener("click", function () {
+  setModelPickerOpen(modelPickerMenu.hidden);
+});
+document.addEventListener("click", function (event) {
+  if (!event.target.closest(".model-picker")) setModelPickerOpen(false);
+});
+document.addEventListener("keydown", function (event) {
+  if (event.key === "Escape" && !modelPickerMenu.hidden) {
+    setModelPickerOpen(false);
+    modelPickerTrigger.focus();
+  }
+});
 
 
 function renderStoredMessages(messages) {
