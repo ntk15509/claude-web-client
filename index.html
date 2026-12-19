@@ -3,7 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#f7f7f8" />
+  <meta name="theme-color" content="#faf9f5" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.88em' font-size='92' fill='%23d97757'%3E%E2%9C%B3%3C/text%3E%3C/svg%3E" />
   <title>Claude</title>
 </head>
 <body>
@@ -45,7 +46,7 @@
     <main class="main-panel">
       <header class="topbar">
         <div class="topbar-left">
-          <button class="icon-button mobile-menu" id="openSidebar" aria-label="Toggle sidebar" aria-expanded="true"><span class="mobile-brand-mark" aria-hidden="true">✳</span></button>
+          <button class="icon-button mobile-menu" id="openSidebar" aria-label="Toggle sidebar" aria-expanded="true"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="3.5"/><path d="M9.5 4.5v15"/></svg></button>
           <button class="chat-title-button" id="chatTitle"><span id="currentTitle">Untitled Chat</span><svg viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></svg></button>
         </div>
         <div class="model-picker">
@@ -93,8 +94,8 @@
               <input class="visually-hidden" type="file" id="fileInput" multiple>
               <input class="visually-hidden" type="file" id="imageInput" accept="image/*" multiple>
             </div>
-            <textarea id="messageInput" rows="1" placeholder="Message Claude..." aria-label="Message Claude"></textarea>
-            <button type="submit" class="send-button" aria-label="Send message" aria-busy="false"><svg viewBox="0 0 24 24"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg></button>
+            <textarea id="messageInput" rows="1" placeholder="Reply to Claude..." aria-label="Message Claude"></textarea>
+            <button type="submit" class="send-button" aria-label="Send message" aria-busy="false"><svg viewBox="0 0 24 24"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg></button>
           </div>
         </form>
       </footer>
