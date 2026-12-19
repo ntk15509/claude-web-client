@@ -26,7 +26,7 @@ function setTheme(theme) {
     root.dataset.theme = theme;
     localStorage.setItem("client-theme", theme);
     document.querySelector('meta[name="theme-color"]').content =
-        theme === "dark" ? "#1b1c20" : "#f7f7f8";
+        theme === "dark" ? "#262624" : "#faf9f5";
 }
 
 setTheme(localStorage.getItem("client-theme") || "light");
