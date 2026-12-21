@@ -2,7 +2,7 @@ export const PANEL_ICON = `<svg viewBox="0 0 24 24" width="22" height="22" fill=
 
 export const PANEL_HTML = `<div class="sticky">
   <header class="top">
-    <div class="title"><span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.7-.8 1.7-1.7 0-.5-.2-.9-.5-1.2-.3-.4-.5-.8-.5-1.3 0-1 .8-1.8 1.8-1.8H17a4 4 0 0 0 4-4c0-4.4-4-8-9-8Z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10.5" cy="7.2" r="1"/><circle cx="15" cy="7.5" r="1"/></svg></span><div><h1>Tuỳ chỉnh giao diện</h1><p>Áp dụng ngay, lưu trong trình duyệt này</p></div></div>
+    <div class="title"><div><h1>Tuỳ chỉnh giao diện</h1><p>Áp dụng ngay, lưu trong trình duyệt này</p></div></div>
     <div class="topright"><label class="toggle" title="Bật / tắt tuỳ chỉnh (Alt+Shift+T)"><input type="checkbox" data-key="enabled" aria-label="Bật tuỳ chỉnh"><i></i></label><button type="button" class="x close" data-cwx-close aria-label="Đóng bảng tuỳ chỉnh" title="Đóng (Esc)">×</button></div>
   </header>
 

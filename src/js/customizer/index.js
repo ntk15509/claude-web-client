@@ -2,9 +2,11 @@
 import "../../css/customizer.css";
 import { startEngine } from "./engine.js";
 import { initPanel } from "./panel.js";
+import { initSettingsMenu } from "./settings-menu.js";
 
 export function initCustomizer() {
     const engine = startEngine();
     const panel = initPanel();
+    initSettingsMenu(panel);
     return { engine, panel };
 }

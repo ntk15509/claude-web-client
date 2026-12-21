@@ -6,12 +6,12 @@
 
 /* Khung và bảng màu riêng (không phụ thuộc biến màu của app, nên không bị "Màu chữ", "Tông panel"... làm đổi theo) */
 #cwxPanel {
-  --cwx-brand: #c96442; --cwx-brand-soft: rgba(201,100,66,.14);
+  --cwx-brand: #24272f; --cwx-brand-soft: rgba(36,39,47,.08); --cwx-on: #fff;
   --cwx-bg: #fbfbfc; --cwx-card: #ffffff; --cwx-fg: #24252a; --cwx-m: #777982; --cwx-b: #e4e4e9; --cwx-s: #f1f1f4; --cwx-s2: #e6e6eb;
   color-scheme: light;
 }
 :root[data-cwx-ui="dark"] #cwxPanel {
-  --cwx-brand: #e0825f; --cwx-brand-soft: rgba(224,130,95,.18);
+  --cwx-brand: #ececf1; --cwx-brand-soft: rgba(236,236,241,.1); --cwx-on: #1a1b1f;
   --cwx-bg: #1a1b1f; --cwx-card: #23252a; --cwx-fg: #f0f0f3; --cwx-m: #a1a3ad; --cwx-b: #303238; --cwx-s: #2b2d33; --cwx-s2: #3a3c44;
   color-scheme: dark;
 }
@@ -168,3 +168,47 @@
 #cwxPanel .fine.warn { color: #cf4b43; }
 #cwxPanel .fine a { color: inherit; text-decoration: underline; }
 #cwxPanel #avatarUrl { min-width: 0; flex: 1; }
+
+/* Đồng bộ với giao diện web: cùng phông, màu, bo góc; mục phẳng ngăn bằng đường kẻ */
+#cwxPanel { font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--cwx-card); box-shadow: -8px 0 28px rgba(20,20,30,.12); }
+#cwxPanel .sticky { background: var(--cwx-card); padding-bottom: 0; border-bottom: 1px solid var(--cwx-b); }
+#cwxPanel .top { padding: 18px 20px 12px; }
+#cwxPanel h1 { font-size: 16px; }
+#cwxPanel .tabs { margin: 0 20px; padding: 0; gap: 18px; background: none; border-radius: 0; }
+#cwxPanel .tabs button { flex: none; height: 36px; padding: 0; border-radius: 0; border-bottom: 2px solid transparent; }
+#cwxPanel .tabs button.active { background: none; box-shadow: none; border-bottom-color: var(--cwx-fg); }
+#cwxPanel main { padding: 0 20px; }
+#cwxPanel .card { margin: 0; padding: 18px 0; border: 0; border-bottom: 1px solid var(--cwx-b); border-radius: 0; background: none; }
+#cwxPanel .card:last-child { border-bottom: 0; }
+#cwxPanel .card h3 { font-size: 13px; text-transform: none; letter-spacing: 0; color: var(--cwx-fg); }
+#cwxPanel .seg { border: 1px solid var(--cwx-b); border-radius: 8px; background: var(--cwx-bg); }
+#cwxPanel .seg button { border-radius: 6px; }
+#cwxPanel .seg button.active { background: var(--cwx-s2); color: var(--cwx-fg); box-shadow: none; }
+#cwxPanel .hint { border-radius: 8px; }
+#cwxPanel input[type=range] { accent-color: var(--cwx-brand); }
+#cwxPanel .toggle input:checked + i::after { background: var(--cwx-on); }
+#cwxPanel footer { padding: 12px 20px 18px; }
+#cwxPanel .btn { border-radius: 8px; }
+
+/* Dòng tài khoản cuối sidebar */
+.account-row { display: flex; align-items: center; gap: 10px; margin-top: auto; padding: 10px 4px 0; border-top: 1px solid var(--border); }
+.account-avatar { display: grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: 50%; background: var(--send); color: var(--send-text); font-size: 13px; font-weight: 600; }
+.account-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; font-weight: 600; }
+
+/* Bảng chọn nhỏ */
+.settings-menu { position: fixed; z-index: 1001; min-width: 220px; padding: 6px; border: 1px solid var(--border); border-radius: 12px; background: color-mix(in srgb, var(--surface) 90%, transparent); backdrop-filter: blur(18px); box-shadow: 0 10px 34px rgba(0,0,0,.22); }
+.settings-menu[hidden] { display: none; }
+.settings-menu button { display: flex; width: 100%; align-items: center; gap: 10px; padding: 9px 10px; border: 0; border-radius: 8px; background: none; color: var(--text); font-size: 13px; }
+.settings-menu button:hover, .settings-menu button:focus-visible { background: var(--hover); }
+.settings-menu svg { width: 16px; height: 16px; }
+
+/* Bảng Giao diện: trượt từ trái, kính mờ, lấy màu từ các biến của app (đã pha theo hình nền) */
+:root:root:root #cwxPanel { --cwx-fg: var(--text); --cwx-m: var(--muted); --cwx-b: var(--border); --cwx-bg: var(--bg); --cwx-card: var(--surface); --cwx-s: color-mix(in srgb, var(--surface-2) 60%, transparent); --cwx-s2: var(--hover); }
+#cwxPanel { left: 10px; right: auto; top: 10px; bottom: 10px; width: 360px; max-width: calc(100vw - 20px); border: 1px solid var(--cwx-b); border-radius: 16px; background: color-mix(in srgb, var(--sidebar) 74%, transparent); backdrop-filter: blur(24px) saturate(1.35); box-shadow: 0 16px 48px rgba(0,0,0,.28); }
+#cwxPanel[data-state="closed"] { transform: translateX(calc(-100% - 20px)); }
+#cwxPanel .sticky { background: color-mix(in srgb, var(--sidebar) 88%, transparent); backdrop-filter: blur(24px); }
+#cwxPanel .top { padding: 16px 16px 8px; }
+#cwxPanel .tabs { margin: 0 16px; gap: 16px; }
+#cwxPanel main { padding: 0 16px; }
+#cwxPanel footer { padding: 10px 16px 14px; }
+#cwxPanel .seg.six { grid-template-columns: repeat(3, 1fr); margin-top: 10px; }
