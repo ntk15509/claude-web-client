@@ -1,4 +1,5 @@
 import "../css/style.css";
+import { initCustomizer } from "./customizer/index.js";
 
 import {
     createConversation,
@@ -10,6 +11,13 @@ import {
     getSessionToken,
     login
 } from "./services/chatData.js";
+
+// Tuỳ chỉnh giao diện (nền, lời chào, màu...). Lỗi ở đây không được làm hỏng phần đăng nhập và chat.
+try {
+    initCustomizer();
+} catch (error) {
+    console.error("[customizer] failed to start:", error);
+}
 
 const appShell = document.getElementById("appShell");
 const loginScreen = document.getElementById("loginScreen");
