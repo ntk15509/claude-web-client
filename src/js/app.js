@@ -1,4 +1,5 @@
 import "../css/style.css";
+import { initCustomizer } from "./customizer/index.js";
 
 import {
     createConversation,
@@ -8,8 +9,47 @@ import {
     renameConversation,
     deleteConversation,
     getSessionToken,
-    login
+    login,
+    logout
 } from "./services/chatData.js";
+
+const savedSessionToken = getSessionToken();
+const CUSTOMIZER_SCOPE_STORAGE_KEY = "cwx-access-key-scope";
+const DEFAULT_CUSTOMIZER_SCOPE = "anonymous";
+
+function getInitialCustomizerScope() {
+    if (!savedSessionToken) return DEFAULT_CUSTOMIZER_SCOPE;
+    try {
+        const scope = localStorage.getItem(CUSTOMIZER_SCOPE_STORAGE_KEY);
+        return typeof scope === "string" && /^key-[0-9a-f]{64}$/.test(scope)
+            ? scope
+            : DEFAULT_CUSTOMIZER_SCOPE;
+    } catch (error) {
+        console.error("[customizer] Could not restore the active Access Key scope:", error);
+        return DEFAULT_CUSTOMIZER_SCOPE;
+    }
+}
+
+async function createCustomizerScope(accessKey) {
+    if (!globalThis.crypto?.subtle) {
+        throw new Error("Web Crypto is unavailable; per-key Customizer storage cannot be isolated.");
+    }
+    const normalizedKey = accessKey.trim();
+    if (!normalizedKey) {
+        throw new Error("The Access Key is empty.");
+    }
+    const value = new TextEncoder().encode(`claude-web-client:customizer:v1:${normalizedKey}`);
+    const digest = await globalThis.crypto.subtle.digest("SHA-256", value);
+    const fingerprint = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
+    return `key-${fingerprint}`;
+}
+
+let customizer = null;
+try {
+    customizer = initCustomizer(getInitialCustomizerScope());
+} catch (error) {
+    console.error("[customizer] failed to start:", error);
+}
 
 const appShell = document.getElementById("appShell");
 const loginScreen = document.getElementById("loginScreen");
@@ -21,15 +61,18 @@ const loginButtonLabel = document.getElementById("loginButtonLabel");
 const root = document.documentElement;
 let chatInitialized = false;
 let refreshConversations;
+let sessionGeneration = 0;
+let invalidateActiveChatSession = function () {
+    sessionGeneration += 1;
+};
 
 function setTheme(theme) {
     root.dataset.theme = theme;
-    localStorage.setItem("client-theme", theme);
     document.querySelector('meta[name="theme-color"]').content =
         theme === "dark" ? "#1b1c20" : "#f7f7f8";
 }
 
-setTheme(localStorage.getItem("client-theme") || "light");
+setTheme("light");
 
 function showLogin(message = "") {
     loginScreen.hidden = false;
@@ -57,12 +100,17 @@ async function openChat(conversations) {
 }
 
 window.addEventListener("chat-data:unauthorized", function () {
+    invalidateActiveChatSession();
     showLogin("Your session has expired. Sign in again to continue.");
+    customizer?.setScope(DEFAULT_CUSTOMIZER_SCOPE).catch(function (error) {
+        console.error("[customizer] Could not clear the expired session scope:", error);
+    });
 });
 
 loginForm.addEventListener("submit", async function (event) {
     event.preventDefault();
 
+    invalidateActiveChatSession();
     const accessKey = accessKeyInput.value;
     loginError.textContent = "";
     loginButton.disabled = true;
@@ -72,6 +120,17 @@ loginForm.addEventListener("submit", async function (event) {
     try {
         await login(accessKey);
         authenticated = true;
+        try {
+            const scope = await createCustomizerScope(accessKey);
+            try {
+                localStorage.setItem(CUSTOMIZER_SCOPE_STORAGE_KEY, scope);
+            } catch (error) {
+                console.error("[customizer] Could not remember this Access Key scope:", error);
+            }
+            if (customizer) await customizer.setScope(scope);
+        } catch (error) {
+            console.error("[customizer] Could not isolate settings for this Access Key:", error);
+        }
         accessKeyInput.value = "";
 
         const conversations = await getConversations();
@@ -87,7 +146,6 @@ loginForm.addEventListener("submit", async function (event) {
     }
 });
 
-const savedSessionToken = getSessionToken();
 if (savedSessionToken) {
     loginButton.disabled = true;
     loginButtonLabel.textContent = "Checking session...";
@@ -126,6 +184,7 @@ const modelPickerTrigger = document.getElementById("modelPickerTrigger");
 const modelPickerMenu = document.getElementById("modelPickerMenu");
 const selectedModelLabel = document.getElementById("selectedModelLabel");
 const selectedModelEffort = document.getElementById("selectedModelEffort");
+const logoutButton = document.getElementById("logoutButton");
 
 const MODEL_STORAGE_KEY = "client-selected-model";
 const models = [
@@ -155,9 +214,55 @@ let chats = [];
 let currentChat = { title: "Untitled Chat", messages: [] };
 
 function toggleTheme() {
-  setTheme(root.dataset.theme === "dark" ? "light" : "dark");
+  const previousTheme = root.dataset.theme === "dark" ? "dark" : "light";
+  const nextTheme = previousTheme === "dark" ? "light" : "dark";
+  setTheme(nextTheme);
+
+  if (customizer) {
+    customizer.engine.setAppTheme(nextTheme).catch(function (error) {
+      setTheme(previousTheme);
+      console.error("[customizer] Could not save the selected theme:", error);
+      alert("Unable to save the selected theme. Please try again.");
+    });
+  }
 }
 document.getElementById("themeToggle").addEventListener("click", toggleTheme);
+
+logoutButton.addEventListener("click", async function () {
+  if (customizer?.panel.isSaving()) {
+    alert("Please wait for the appearance settings to finish saving before signing out.");
+    return;
+  }
+  if (customizer?.panel.hasUnsavedChanges() && !window.confirm("Bạn có thay đổi giao diện chưa lưu. Đăng xuất và bỏ các thay đổi đó?")) {
+    return;
+  }
+  if (customizer && !customizer.panel.discardAndClose()) return;
+
+  try {
+    logout();
+  } catch (error) {
+    console.error("[auth] Could not clear the saved session:", error);
+    alert("Unable to clear the saved session. Please check browser storage and try again.");
+    return;
+  }
+  invalidateActiveChatSession();
+  try {
+    localStorage.removeItem(CUSTOMIZER_SCOPE_STORAGE_KEY);
+  } catch (error) {
+    console.error("[customizer] Could not clear the saved Access Key scope:", error);
+  }
+  try {
+    if (customizer) await customizer.setScope(DEFAULT_CUSTOMIZER_SCOPE);
+  } catch (error) {
+    console.error("[customizer] Could not reset the signed-out settings scope:", error);
+  }
+
+  document.getElementById("accountName").textContent = "Người dùng";
+  document.getElementById("accountAvatar").textContent = "N";
+  setTheme("light");
+  showLogin();
+  accessKeyInput.focus();
+});
 
 function setSidebarOpen(isOpen) {
   sidebar.classList.toggle("collapsed", !isOpen);
@@ -698,6 +803,24 @@ document.getElementById("newChat").addEventListener("click", startNewChat);
 
 
 let isSending = false;
+let activeSendId = 0;
+const sendButton = chatForm.querySelector(".send-button");
+
+invalidateActiveChatSession = function () {
+    sessionGeneration += 1;
+    activeSendId += 1;
+    isSending = false;
+    sendButton.disabled = false;
+    sendButton.removeAttribute("aria-busy");
+    loadConversationsFromDatabase([]);
+    files.forEach(function (file) {
+        URL.revokeObjectURL(file.url);
+    });
+    files = [];
+    attachmentPreview.innerHTML = "";
+    messageInput.value = "";
+    messageInput.style.height = "auto";
+};
 
 chatForm.addEventListener("submit", async function (event) {
     event.preventDefault();
@@ -707,12 +830,13 @@ chatForm.addEventListener("submit", async function (event) {
     if (!content || isSending) return;
 
     isSending = true;
+    const sendId = ++activeSendId;
+    const sendSessionGeneration = sessionGeneration;
     const sendingChat = currentChat;
     const userMessage = renderUserMessage(content, []);
     messageInput.value = "";
     messageInput.style.height = "auto";
 
-    const sendButton = chatForm.querySelector(".send-button");
     sendButton.disabled = true;
     sendButton.setAttribute("aria-busy", "true");
     const typingIndicator = createTypingIndicator();
@@ -726,6 +850,7 @@ chatForm.addEventListener("submit", async function (event) {
             const title = content.slice(0, 28);
 
             const conversation = await createConversation(title);
+            if (sendSessionGeneration !== sessionGeneration || sendId !== activeSendId) return;
 
             targetChat = {
                 ...conversation,
@@ -748,6 +873,7 @@ chatForm.addEventListener("submit", async function (event) {
             content,
             selectedModelId
         );
+        if (sendSessionGeneration !== sessionGeneration || sendId !== activeSendId) return;
 
         const updatedMessages = [
             ...targetChat.messages,
@@ -764,6 +890,7 @@ chatForm.addEventListener("submit", async function (event) {
         }
 
     } catch (error) {
+        if (sendSessionGeneration !== sessionGeneration || sendId !== activeSendId) return;
         userMessage.remove();
         if (!messageInput.value) {
             messageInput.value = content;
@@ -778,10 +905,12 @@ chatForm.addEventListener("submit", async function (event) {
 
     } finally {
         typingIndicator.remove();
-        isSending = false;
-        sendButton.disabled = false;
-        sendButton.setAttribute("aria-busy", "false");
-        messageInput.focus();
+        if (sendSessionGeneration === sessionGeneration && sendId === activeSendId) {
+            isSending = false;
+            sendButton.disabled = false;
+            sendButton.setAttribute("aria-busy", "false");
+            messageInput.focus();
+        }
     }
 });
 
